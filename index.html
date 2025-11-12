@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>과일 매치 게임</title>
+    <style>
+        /* Inter 폰트 import */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* 부드러운 배경색 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            color: #333;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: white;
+            padding: 24px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            width: 90vw;
+            max-width: 500px;
+        }
+
+        .header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .score-board {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #ecf0f1;
+            padding: 8px 16px;
+            border-radius: 12px;
+        }
+
+        .score-board span:first-child {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #7f8c8d;
+            text-transform: uppercase;
+        }
+
+        #score {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #e67e22;
+        }
+
+        #reset-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        #reset-btn:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        #game-board {
+            display: grid;
+            /* 8x8 그리드 */
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            
+            /* 반응형 크기 조절 */
+            width: calc(min(80vw, 450px));
+            height: calc(min(80vw, 450px));
+            
+            background-color: #bdc3c7;
+            border: 8px solid #ecf0f1;
+            border-radius: 10px;
+            padding: 4px;
+            box-sizing: border-box;
+            gap: 4px; /* 타일 사이의 간격 */
+        }
+
+        .tile {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            
+            /* 폰트 크기를 타일 크기에 비례하여 조절 */
+            font-size: calc(min(8vw, 40px) * 0.7);
+            
+            background-color: #ffffff;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+            user-select: none; /* 텍스트 선택 방지 */
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .tile:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .tile.selected {
+            background-color: #f1c40f;
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(241, 196, 15, 0.5);
+        }
+
+        /* 매칭 애니메이션 */
+        .tile.matched {
+            animation: pop 0.5s ease forwards;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.4);
+                opacity: 0.5;
+            }
+            100% {
+                transform: scale(0);
+                opacity: 0;
+            }
+        }
+        
+        /* 스왑 실패 애니메이션 */
+        .tile.shake {
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* 메시지 오버레이 */
+        #message-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none; /* 'flex'로 변경하여 표시 */
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .message-box {
+            background-color: white;
+            padding: 30px 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .message-box h2 {
+            margin: 0 0 10px 0;
+            color: #e67e22;
+        }
+        
+        #close-message {
+            margin-top: 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        #close-message:hover {
+            background-color: #2980b9;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div class="header">
+            <h1>과일 매치</h1>
+            <div class="score-board">
+                <span>점수</span>
+                <span id="score">0</span>
+            </div>
+            <button id="reset-btn">새 게임</button>
+        </div>
+        <div id="game-board"></div>
+    </div>
+
+    <div id="message-overlay">
+        <div class="message-box">
+            <h2 id="message-title">알림</h2>
+            <p id="message-text">메시지 내용</p>
+            <button id="close-message">닫기</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const ROWS = 8;
+            const COLS = 8;
+            const CANDY_TYPES = ['🍎', '🍊', '🍌', '🍓', '🍇', '🍉'];
+            const SCORE_PER_MATCH = 10;
+
+            const gameBoard = document.getElementById('game-board');
+            const scoreDisplay = document.getElementById('score');
+            const resetBtn = document.getElementById('reset-btn');
+            const messageOverlay = document.getElementById('message-overlay');
+            const messageTitle = document.getElementById('message-title');
+            const messageText = document.getElementById('message-text');
+            const closeMessageBtn = document.getElementById('close-message');
+
+            let board = [];
+            let score = 0;
+            let selectedTile = null;
+            let isProcessing = false; // 애니메이션 또는 처리 중 클릭 방지
+
+            // --- 유틸리티 함수 ---
+
+            // Promise 기반 sleep 함수 (애니메이션 대기용)
+            function sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            // 랜덤 과일 생성
+            function getRandomCandy() {
+                return CANDY_TYPES[Math.floor(Math.random() * CANDY_TYPES.length)];
+            }
+
+            // 커스텀 메시지 박스 표시
+            function showMessage(title, text) {
+                messageTitle.textContent = title;
+                messageText.textContent = text;
+                messageOverlay.style.display = 'flex';
+            }
+
+            // 메시지 박스 숨기기
+            closeMessageBtn.addEventListener('click', () => {
+                messageOverlay.style.display = 'none';
+            });
+
+            // --- 게임 초기화 ---
+
+            function initGame() {
+                score = 0;
+                updateScore(0);
+                selectedTile = null;
+                isProcessing = true; // 초기화 중에는 처리 중 상태로
+                createBoard();
+                renderBoard();
+                isProcessing = false;
+                console.log("게임 시작!");
+            }
+
+            function createBoard() {
+                board = [];
+                for (let r = 0; r < ROWS; r++) {
+                    const row = [];
+                    for (let c = 0; c < COLS; c++) {
+                        row.push(getRandomCandy());
+                    }
+                    board.push(row);
+                }
+                
+                // 게임 시작 시 초기 매치가 없도록 보장
+                let initialMatches = findMatches();
+                while (initialMatches.length > 0) {
+                    console.log("초기 매치 발견. 보드 재생성 중...");
+                    removeMatchesFromBoard(initialMatches); // 매치된 부분 null로
+                    shiftCandiesDown(); // 빈 공간 채우기
+                    fillNewCandies(); // 새 과일로 채우기
+                    initialMatches = findMatches(); // 다시 검사
+                }
+            }
+
+            // --- 렌더링 ---
+
+            function renderBoard() {
+                gameBoard.innerHTML = ''; // 보드 비우기
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        const tile = document.createElement('div');
+                        tile.classList.add('tile');
+                        tile.dataset.row = r;
+                        tile.dataset.col = c;
+                        tile.textContent = board[r][c];
+
+                        // 과일이 없는(null) 타일은 렌더링하지 않음 (낙하 애니메이션을 위해)
+                        // 하지만 이 버전에서는 단순화를 위해 null도 빈 텍스트로 렌더링합니다.
+                        if (board[r][c] === null) {
+                            tile.textContent = '';
+                            tile.style.backgroundColor = 'transparent';
+                            tile.style.boxShadow = 'none';
+                            tile.style.cursor = 'default';
+                        }
+                        
+                        tile.addEventListener('click', handleTileClick);
+                        gameBoard.appendChild(tile);
+                    }
+                }
+            }
+
+            // --- 게임 로직: 타일 클릭 및 스왑 ---
+
+            async function handleTileClick(event) {
+                if (isProcessing) return; // 처리 중이면 아무것도 안 함
+
+                const clickedTile = event.currentTarget;
+                const row = parseInt(clickedTile.dataset.row);
+                const col = parseInt(clickedTile.dataset.col);
+
+                if (board[row][col] === null) return; // 빈 공간 클릭 무시
+
+                if (!selectedTile) {
+                    // 첫 번째 타일 선택
+                    selectedTile = { row, col, element: clickedTile };
+                    clickedTile.classList.add('selected');
+                } else {
+                    // 두 번째 타일 선택
+                    const r1 = selectedTile.row;
+                    const c1 = selectedTile.col;
+                    const r2 = row;
+                    const c2 = col;
+
+                    if (r1 === r2 && c1 === c2) {
+                        // 같은 타일 다시 클릭: 선택 취소
+                        selectedTile.element.classList.remove('selected');
+                        selectedTile = null;
+                        return;
+                    }
+
+                    if (!isAdjacent(r1, c1, r2, c2)) {
+                        // 인접하지 않은 타일 클릭: 기존 선택 취소 후 새로 선택
+                        selectedTile.element.classList.remove('selected');
+                        selectedTile = { row, col, element: clickedTile };
+                        clickedTile.classList.add('selected');
+                        return;
+                    }
+
+                    // 인접한 타일: 스왑 시도
+                    isProcessing = true; // 처리 시작
+                    selectedTile.element.classList.remove('selected');
+                    
+                    await performSwap(r1, c1, r2, c2);
+
+                    selectedTile = null; // 선택 초기화
+                    // isProcessing은 handleMatches 루프가 끝난 후 false로 설정됨
+                }
+            }
+
+            function isAdjacent(r1, c1, r2, c2) {
+                const rowDiff = Math.abs(r1 - r2);
+                const colDiff = Math.abs(c1 - c2);
+                return (rowDiff === 1 && colDiff === 0) || (rowDiff === 0 && colDiff === 1);
+            }
+
+            async function performSwap(r1, c1, r2, c2) {
+                // 1. 보드 데이터 스왑
+                [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+                
+                // 2. DOM 렌더링 (간단하게 전체 렌더링)
+                renderBoard();
+                
+                // 스왑된 타일에 잠시 시각적 효과 (옵션)
+                const tile1 = getTileElement(r1, c1);
+                const tile2 = getTileElement(r2, c2);
+
+                await sleep(100); // 스왑을 볼 수 있는 짧은 지연
+
+                // 3. 매치 확인
+                const matches = findMatches();
+                if (matches.length > 0) {
+                    // 4a. 매치 성공: 매치 처리 루프 시작
+                    await handleMatches(matches);
+                } else {
+                    // 4b. 매치 실패: 다시 스왑 (원상 복구)
+                    [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+                    
+                    // 흔들기 애니메이션 추가
+                    if (tile1) tile1.classList.add('shake');
+                    if (tile2) tile2.classList.add('shake');
+
+                    await sleep(400); // 흔들기 애니메이션 시간
+
+                    renderBoard(); // 원상 복구된 보드 렌더링
+                }
+                
+                // 모든 처리가 끝나면 isProcessing 해제
+                isProcessing = false;
+            }
+
+            // --- 게임 로직: 매치, 낙하, 채우기 ---
+
+            /**
+             * 매치 -> 제거 -> 낙하 -> 채우기 -> 새 매치 확인
+             * 이 과정을 더 이상 매치가 없을 때까지 반복합니다.
+             */
+            async function handleMatches(initialMatches) {
+                let matches = initialMatches;
+
+                while (matches.length > 0) {
+                    // 1. 점수 업데이트
+                    updateScore(matches.length * SCORE_PER_MATCH);
+
+                    // 2. 매치된 타일 애니메이션 및 보드에서 제거
+                    await animateAndRemove(matches);
+                    
+                    // 3. 위에 있는 과일들 낙하
+                    await animateFall();
+
+                    // 4. 빈 공간에 새 과일 채우기
+                    await animateFill();
+
+                    // 5. 연쇄 반응 확인 (새로운 매치)
+                    matches = findMatches();
+                }
+            }
+            
+            async function animateAndRemove(matches) {
+                const matchedElements = [];
+                for (const { r, c } of matches) {
+                    const tile = getTileElement(r, c);
+                    if (tile) {
+                        tile.classList.add('matched');
+                        matchedElements.push(tile);
+                    }
+                }
+                
+                // 애니메이션 시간 대기
+                await sleep(500); 
+
+                // 보드 데이터에서 제거 (null로 설정)
+                removeMatchesFromBoard(matches);
+                
+                // DOM에서 즉시 숨기기 (또는 renderBoard 호출)
+                renderBoard(); // 간단하게 다시 렌더링
+            }
+
+            async function animateFall() {
+                shiftCandiesDown();
+                renderBoard(); // 낙하가 적용된 보드 렌더링
+                await sleep(300); // 낙하 애니메이션 시간 (시각적)
+            }
+
+            async function animateFill() {
+                fillNewCandies();
+                renderBoard(); // 새 과일이 채워진 보드 렌더링
+                await sleep(300); // 채우기 애니메이션 시간 (시각적)
+            }
+
+
+            // --- 핵심 로직 함수 ---
+
+            function findMatches() {
+                const matches = new Set(); // 중복 방지를 위해 Set 사용
+
+                // 가로(행) 검사
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS - 2; c++) {
+                        if (board[r][c] && board[r][c] === board[r][c+1] && board[r][c] === board[r][c+2]) {
+                            // 3개 일치 발견. 4개, 5개... 확장 검사
+                            let matchLength = 3;
+                            while (c + matchLength < COLS && board[r][c] === board[r][c + matchLength]) {
+                                matchLength++;
+                            }
+                            // 찾은 매치 모두 추가
+                            for (let i = 0; i < matchLength; i++) {
+                                matches.add(`${r}-${c+i}`); // "row-col" 형태의 문자열 키
+                            }
+                            c += matchLength - 1; // 검사한 위치 건너뛰기
+                        }
+                    }
+                }
+
+                // 세로(열) 검사
+                for (let c = 0; c < COLS; c++) {
+                    for (let r = 0; r < ROWS - 2; r++) {
+                        if (board[r][c] && board[r][c] === board[r+1][c] && board[r][c] === board[r+2][c]) {
+                            let matchLength = 3;
+                            while (r + matchLength < ROWS && board[r][c] === board[r + matchLength][c]) {
+                                matchLength++;
+                            }
+                            for (let i = 0; i < matchLength; i++) {
+                                matches.add(`${r+i}-${c}`);
+                            }
+                            r += matchLength - 1;
+                        }
+                    }
+                }
+
+                // Set을 {r, c} 객체 배열로 변환
+                return Array.from(matches).map(key => {
+                    const [r, c] = key.split('-').map(Number);
+                    return { r, c };
+                });
+            }
+            
+            function removeMatchesFromBoard(matches) {
+                for (const { r, c } of matches) {
+                    board[r][c] = null; // 빈 공간으로 표시
+                }
+            }
+
+            function shiftCandiesDown() {
+                // 각 열(column)을 순회
+                for (let c = 0; c < COLS; c++) {
+                    let writeIdx = ROWS - 1; // 아래쪽부터 채워나갈 인덱스
+                    // 열을 아래에서 위로 순회
+                    for (let r = ROWS - 1; r >= 0; r--) {
+                        if (board[r][c] !== null) {
+                            // 과일이 있으면
+                            if (writeIdx !== r) {
+                                // 현재 위치(r)와 채울 위치(writeIdx)가 다르면 이동
+                                board[writeIdx][c] = board[r][c];
+                                board[r][c] = null; // 원래 위치는 비움
+                            }
+                            writeIdx--; // 다음 과일을 채울 위치를 한 칸 위로
+                        }
+                    }
+                    // 루프가 끝나면 writeIdx 윗부분은 모두 null이 됨
+                }
+            }
+            
+            function fillNewCandies() {
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (board[r][c] === null) {
+                            board[r][c] = getRandomCandy();
+                        }
+                    }
+                }
+            }
+
+
+            // --- 도우미 함수 ---
+
+            function updateScore(pointsToAdd) {
+                if (pointsToAdd === 0) {
+                    score = 0;
+                } else {
+                    score += pointsToAdd;
+                }
+                scoreDisplay.textContent = score;
+            }
+
+            function getTileElement(r, c) {
+                return gameBoard.querySelector(`.tile[data-row="${r}"][data-col="${c}"]`);
+            }
+
+            // --- 이벤트 리스너 ---
+            resetBtn.addEventListener('click', () => {
+                showMessage("새 게임", "게임을 새로 시작합니다.");
+                initGame();
+            });
+
+            // 게임 시작
+            initGame();
+        });
+    </script>
+</body>
+</html>
